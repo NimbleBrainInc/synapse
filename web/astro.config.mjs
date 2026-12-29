@@ -114,6 +114,8 @@ export default defineConfig({
                   { slug: "docs/components/button" },
                   { slug: "docs/components/textlink" },
                   { slug: "docs/components/searchfield" },
+                  { slug: "docs/components/select" },
+                  { slug: "docs/components/actionmenu" },
                   { slug: "docs/components/segmentedcontrol" },
                   { slug: "docs/components/drawer" },
                 ],

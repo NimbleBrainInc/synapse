@@ -1,0 +1,84 @@
+---
+title: ActionMenu
+description: An accessible overflow (`⋯`) menu behind a Button trigger with keyboard navigation and viewport-aware edge alignment.
+---
+
+`ActionMenu` groups secondary actions behind a single button (by default a
+three-dot `⋯` icon). It implements the WAI-ARIA menu-button pattern with
+token-driven styling that adapts automatically between light and dark themes.
+
+```tsx
+import { ActionMenu } from "@nimblebrain/synapse/ui";
+
+<ActionMenu
+  label="Campaign actions"
+  items={[
+    { label: "Pause", onSelect: pauseCampaign },
+    { label: "Archive", danger: true, onSelect: () => setConfirmOpen(true) },
+    { label: "Copy ID", onSelect: copyId },
+  ]}
+/>;
+```
+
+Items remain mounted and `hidden` while the menu is closed. Render any
+`ConfirmDialog` or `Drawer` opened by a menu item **outside** `ActionMenu` so it
+is not hidden with the menu.
+
+## Custom triggers and headings
+
+Pass `trigger`, `variant`, `size`, `heading`, or `minWidth` when a menu needs a
+visible label or a short header above its items.
+
+```tsx
+<ActionMenu
+  label="Checklist actions"
+  trigger="2 to do"
+  variant="primary"
+  heading="Before going live"
+  minWidth="21rem"
+  items={[
+    { label: "Verify sending domain", onSelect: openDomains },
+    { label: "Waiting on DNS", disabled: true },
+  ]}
+/>;
+```
+
+## Props
+
+### `ActionMenu`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `label` | `string` | Required. Accessible name for the trigger button and menu (also sets `title`). |
+| `items` | `ActionMenuItem[]` | Required. Menu items rendered in order. |
+| `trigger` | `ReactNode` | Three-dot (`⋯`) SVG icon |
+| `variant` | `"primary"` \| `"secondary"` \| `"ghost"` | `"secondary"` |
+| `size` | `"sm"` \| `"md"` | `"sm"` |
+| `heading` | `string` | None |
+| `minWidth` | `number` \| `string` | `"11rem"` |
+| `className` | `string` | None |
+| `style` | `CSSProperties` | None |
+
+### `ActionMenuItem`
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `label` | `string` | Item text. |
+| `onSelect` | `() => void` | Action to run when selected. Items without `onSelect` render disabled. |
+| `disabled` | `boolean` | Disables the item and skips it during keyboard navigation. |
+| `danger` | `boolean` | Colors the item with `tokens.danger`. |
+
+## Keyboard and focus behavior
+
+- Clicking the trigger (or pressing Enter/Space) opens the menu and moves focus to the first enabled item.
+- `ArrowDown` and `ArrowUp` on the closed trigger open the menu at the first or last enabled item.
+- While open, `ArrowDown` and `ArrowUp` cycle through enabled items; `Home` and `End` jump to the first and last enabled item.
+- `Escape` closes the menu, returns focus to the trigger, and stops propagation so an enclosing `Drawer` does not also close.
+- `Tab`, outside pointer presses, and viewport resize close the menu.
+- Selecting an item closes the menu and focuses the trigger **before** calling `onSelect`, so a confirmation dialog opened by the action restores focus to the visible trigger button.
+- Horizontal alignment defaults to right-aligned (expanding left) and flips to left-aligned (expanding right) when the menu would clip the left edge and the right side fits or has more room.
+
+## Related
+
+- [`Button`](/docs/components/button): renders the trigger.
+- [`Drawer`](/docs/components/drawer): safe to nest `ActionMenu` inside; `Escape` closes only the menu first.

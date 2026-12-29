@@ -189,6 +189,7 @@ export function ActionMenu({
     return triggerRef.current;
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure alignment when minWidth changes while open.
   useLayoutEffect(() => {
     const rootEl = rootRef.current;
     const menuEl = menuRef.current;
@@ -227,7 +228,7 @@ export function ActionMenu({
     const moreRoomRight =
       boundRight === 0 || boundRight - rootRect.left > rootRect.right - boundLeft;
     setAlignLeft(clipsLeft && (fitsRight || moreRoomRight));
-  }, [open]);
+  }, [open, minWidth]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-reconcile focus when items change while open.
   useLayoutEffect(() => {

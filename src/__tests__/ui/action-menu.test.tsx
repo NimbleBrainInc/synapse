@@ -581,4 +581,38 @@ describe("ActionMenu", () => {
       Object.defineProperty(window, "innerWidth", { value: innerWidth, configurable: true });
     }
   });
+
+  it("recalculates alignment when minWidth changes while open", () => {
+    const innerWidth = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 720, configurable: true });
+      const { container, rerender } = render(
+        <ActionMenu
+          label="Actions"
+          minWidth={176}
+          items={[{ label: "Edit", onSelect: vi.fn() }]}
+        />,
+      );
+      const root = container.firstElementChild as HTMLElement;
+      const menu = getMenu();
+      const trigger = getTrigger();
+
+      mockRect(root, { left: 180, right: 212 });
+      mockRect(menu, { width: 176 });
+      fireEvent.click(trigger);
+      expect(menu.className).toContain("nb-action-menu__list--right");
+
+      mockRect(menu, { width: 320 });
+      rerender(
+        <ActionMenu
+          label="Actions"
+          minWidth={320}
+          items={[{ label: "Edit", onSelect: vi.fn() }]}
+        />,
+      );
+      expect(menu.className).toContain("nb-action-menu__list--left");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: innerWidth, configurable: true });
+    }
+  });
 });

@@ -1,6 +1,6 @@
 ---
 title: ActionMenu
-description: An accessible overflow (`⋯`) menu behind a Button trigger with keyboard navigation and viewport-aware edge alignment.
+description: An accessible overflow (`⋯`) menu behind a Button trigger with keyboard navigation and pane- and viewport-aware edge alignment.
 ---
 
 `ActionMenu` groups secondary actions behind a single button (by default a
@@ -77,6 +77,7 @@ users see and speak.
 - While open, `ArrowDown` and `ArrowUp` cycle through enabled items; `Home` and `End` jump to the first and last enabled item.
 - `Escape` closes the menu, returns focus to the trigger, and stops propagation so an enclosing `Drawer` does not also close.
 - `Tab`, outside pointer presses, and viewport resize close the menu.
+- Clicks and `Enter`/`Space` stop propagating at the menu root so ancestor React handlers (such as clickable table or list rows) do not fire.
 - Selecting an item closes the menu and focuses the trigger **before** calling `onSelect`, so a confirmation dialog opened by the action restores focus to the visible trigger button.
 - Horizontal alignment defaults to right-aligned (expanding left) and flips to left-aligned (expanding right) when the menu would clip the left edge and the right side fits or has more room.
 

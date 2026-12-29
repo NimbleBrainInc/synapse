@@ -27,11 +27,13 @@ is not hidden with the menu.
 ## Custom triggers and headings
 
 Pass `trigger`, `variant`, `size`, `heading`, or `minWidth` when a menu needs a
-visible label or a short header above its items.
+visible label or a short header above its items. When `trigger` renders visible
+text, include that text in `label` so the button's accessible name matches what
+users see and speak.
 
 ```tsx
 <ActionMenu
-  label="Checklist actions"
+  label="Checklist actions: 2 to do"
   trigger="2 to do"
   variant="primary"
   heading="Before going live"
@@ -63,7 +65,7 @@ visible label or a short header above its items.
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `label` | `string` | Item text. |
+| `label` | `string` | Item text. Must be unique within a menu. |
 | `onSelect` | `() => void` | Action to run when selected. Items without `onSelect` render disabled. |
 | `disabled` | `boolean` | Disables the item and skips it during keyboard navigation. |
 | `danger` | `boolean` | Colors the item with `tokens.danger`. |

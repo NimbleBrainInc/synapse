@@ -26,6 +26,9 @@ const RULES = `
   display: flex;
   width: 100%;
 }
+.nb-select-wrap[hidden] {
+  display: none;
+}
 .nb-select {
   appearance: none;
   -webkit-appearance: none;
@@ -96,7 +99,16 @@ export interface SelectProps
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { size = "md", variant = "field", fullWidth = false, style, className, children, ...rest },
+  {
+    size = "md",
+    variant = "field",
+    fullWidth = false,
+    hidden,
+    style,
+    className,
+    children,
+    ...rest
+  },
   ref,
 ) {
   ensureStyle(STYLE_ID, RULES);
@@ -125,8 +137,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     <span
       className={`nb-select-wrap${fullWidth ? " nb-select-wrap--full" : ""}${className ? ` ${className}` : ""}`}
       style={wrapStyle}
+      hidden={hidden}
     >
-      <select ref={ref} className={`nb-select nb-select--${variant} nb-select--${size}`} {...rest}>
+      <select
+        ref={ref}
+        className={`nb-select nb-select--${variant} nb-select--${size}`}
+        hidden={hidden}
+        {...rest}
+      >
         {children}
       </select>
       <svg

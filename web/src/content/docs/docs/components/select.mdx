@@ -15,19 +15,23 @@ React re-render.
 import { Select } from "@nimblebrain/synapse/ui";
 import { useState } from "react";
 
-const [status, setStatus] = useState("all");
+function StatusFilter() {
+  const [status, setStatus] = useState("all");
 
-<Select
-  aria-label="Filter by status"
-  variant="toolbar"
-  size="sm"
-  value={status}
-  onChange={(e) => setStatus(e.currentTarget.value)}
->
-  <option value="all">All</option>
-  <option value="active">Active</option>
-  <option value="paused">Paused</option>
-</Select>;
+  return (
+    <Select
+      aria-label="Filter by status"
+      variant="toolbar"
+      size="sm"
+      value={status}
+      onChange={(e) => setStatus(e.currentTarget.value)}
+    >
+      <option value="all">All</option>
+      <option value="active">Active</option>
+      <option value="paused">Paused</option>
+    </Select>
+  );
+}
 ```
 
 ## Variants and sizes
@@ -38,15 +42,23 @@ surface). `size` aligns padding, font size, line height, and radius with
 `Button`.
 
 ```tsx
-<Select aria-label="Role" fullWidth value={role} onChange={(e) => setRole(e.target.value)}>
-  <option value="member">Member</option>
-  <option value="admin">Admin</option>
-</Select>
+<>
+  <Select aria-label="Role" fullWidth value={role} onChange={(e) => setRole(e.target.value)}>
+    <option value="member">Member</option>
+    <option value="admin">Admin</option>
+  </Select>
 
-<Select aria-label="Rows per page" variant="toolbar" size="sm" value={pageSize} onChange={onPageSize}>
-  <option value={25}>25</option>
-  <option value={50}>50</option>
-</Select>
+  <Select
+    aria-label="Rows per page"
+    variant="toolbar"
+    size="sm"
+    value={pageSize}
+    onChange={onPageSize}
+  >
+    <option value={25}>25</option>
+    <option value={50}>50</option>
+  </Select>
+</>
 ```
 
 ## Props

@@ -56,6 +56,9 @@ const RULES = `
 .nb-action-menu__list[hidden] {
   display: none;
 }
+.nb-action-menu__list:focus {
+  outline: none;
+}
 .nb-action-menu__list--right {
   right: 0;
 }
@@ -98,9 +101,9 @@ const RULES = `
 .nb-action-menu__item:hover:not(:disabled),
 .nb-action-menu__item:focus-visible:not(:disabled) {
   background: var(--nb-menu-item-hover);
-  outline: none;
 }
 .nb-action-menu__item:focus-visible:not(:disabled) {
+  outline: 2px solid transparent;
   box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--nb-menu-accent) 45%, transparent);
 }
 .nb-action-menu__item:disabled {
@@ -112,6 +115,7 @@ const RULES = `
 const DEFAULT_MIN_WIDTH = "11rem";
 
 export interface ActionMenuItem {
+  /** Item text. Must be unique within a menu. */
   label: string;
   /** Action invoked when chosen. Items without `onSelect` render disabled. */
   onSelect?: () => void;
@@ -155,14 +159,6 @@ function getEnabledItems(menu: HTMLElement | null): HTMLElement[] {
   return Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
 }
 
-function parseWidthPx(value: number | string, rootFontSize: number): number {
-  if (typeof value === "number") return value;
-  const parsed = Number.parseFloat(value);
-  if (!Number.isFinite(parsed)) return 11 * rootFontSize;
-  if (value.trim().endsWith("rem")) return parsed * rootFontSize;
-  return parsed;
-}
-
 export function ActionMenu({
   label,
   items,
@@ -181,6 +177,7 @@ export function ActionMenu({
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const pendingFocusRef = useRef<"first" | "last">("first");
+  const wasOpenRef = useRef(false);
   const menuId = useId();
   const headingId = useId();
 
@@ -197,29 +194,67 @@ export function ActionMenu({
     const menuEl = menuRef.current;
     if (!open || !rootEl || !menuEl) return;
 
+    const measuredWidth = menuEl.getBoundingClientRect().width;
+    if (measuredWidth === 0) return;
     const rootRect = rootEl.getBoundingClientRect();
-    const rootFontSize = Number.parseFloat(getComputedStyle(rootEl).fontSize) || 16;
-    const fallbackWidth = parseWidthPx(minWidth, rootFontSize);
-    const measuredWidth = menuEl.getBoundingClientRect().width || fallbackWidth;
     const doc = rootEl.ownerDocument;
-    const viewportWidth = doc.defaultView?.innerWidth || doc.documentElement.clientWidth || 0;
+    const win = doc.defaultView;
+    const viewportWidth = win?.innerWidth || doc.documentElement.clientWidth || 0;
+    let boundLeft = 0;
+    let boundRight = viewportWidth;
+    for (
+      let el = rootEl.parentElement;
+      el && el !== doc.body && el !== doc.documentElement;
+      el = el.parentElement
+    ) {
+      if (!win) break;
+      const { overflowX, overflowY } = win.getComputedStyle(el);
+      if ((overflowX && overflowX !== "visible") || (overflowY && overflowY !== "visible")) {
+        const clipRect = el.getBoundingClientRect();
+        if (clipRect.width > 0) {
+          boundLeft = Math.max(boundLeft, clipRect.left);
+          boundRight = boundRight === 0 ? clipRect.right : Math.min(boundRight, clipRect.right);
+        }
+        break;
+      }
+    }
 
     // Default to right-aligned (expanding left). Flip to left-aligned (expanding
     // right) when right-alignment would clip the left edge and the right side fits
-    // or offers more space.
-    const clipsLeft = rootRect.right < measuredWidth;
-    const fitsRight = viewportWidth === 0 || rootRect.left + measuredWidth <= viewportWidth;
-    const moreRoomRight = viewportWidth === 0 || viewportWidth - rootRect.left > rootRect.right;
+    // or offers more space within the clipping pane and viewport.
+    const clipsLeft = rootRect.right - boundLeft < measuredWidth;
+    const fitsRight = boundRight === 0 || rootRect.left + measuredWidth <= boundRight;
+    const moreRoomRight =
+      boundRight === 0 || boundRight - rootRect.left > rootRect.right - boundLeft;
     setAlignLeft(clipsLeft && (fitsRight || moreRoomRight));
-  }, [open, minWidth]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const enabled = getEnabledItems(menuRef.current);
-    const target = pendingFocusRef.current === "last" ? enabled.at(-1) : enabled[0];
-    pendingFocusRef.current = "first";
-    target?.focus();
   }, [open]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-reconcile focus when items change while open.
+  useLayoutEffect(() => {
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    const menuEl = menuRef.current;
+    const enabled = getEnabledItems(menuEl);
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      const target = pendingFocusRef.current === "last" ? enabled.at(-1) : enabled[0];
+      pendingFocusRef.current = "first";
+      (target ?? menuEl)?.focus();
+      return;
+    }
+    const doc = rootRef.current?.ownerDocument;
+    const active = doc?.activeElement as HTMLElement | null;
+    const lost =
+      !active ||
+      active === doc?.body ||
+      !active.isConnected ||
+      (Boolean(menuEl?.contains(active)) && active !== menuEl && !enabled.includes(active));
+    if (lost) {
+      (enabled[0] ?? menuEl)?.focus();
+    }
+  }, [open, items]);
 
   useEffect(() => {
     if (!open) return;
@@ -237,10 +272,22 @@ export function ActionMenu({
     };
   }, [open]);
 
+  const onKeyDownCapture = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    // Restore trigger focus before an enclosing modal's bubble-phase Tab trap
+    // checks whether focus is on the last tabbable control (tabindex=-1 items
+    // and the menu element itself are excluded from tabbable lists).
+    if (open && e.key === "Tab" && !e.shiftKey && menuRef.current?.contains(e.target as Node)) {
+      getTrigger()?.focus({ preventScroll: true });
+    }
+  };
+
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    // Holding Enter after a destructive action must not open the next menu and fire it too.
-    if (e.key === "Enter" && e.repeat) {
-      e.preventDefault();
+    // Keep activation keys inside the menu boundary so an enclosing clickable
+    // Table row or interactive ListRow does not fire or cancel native button activation.
+    if (e.key === "Enter" || e.key === " ") {
+      e.stopPropagation();
+      // Holding Enter after a destructive action must not open the next menu and fire it too.
+      if (e.key === "Enter" && e.repeat) e.preventDefault();
       return;
     }
 
@@ -305,11 +352,13 @@ export function ActionMenu({
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: delegates keyboard navigation for the ARIA menu button and popup contained inside.
+    // biome-ignore lint/a11y/noStaticElementInteractions: delegates keyboard navigation and click isolation for the ARIA menu button and popup contained inside.
     <div
       ref={rootRef}
       className={`nb-action-menu ${className ?? ""}`.trim()}
       style={style}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDownCapture={onKeyDownCapture}
       onKeyDown={onKeyDown}
     >
       <Button
@@ -331,6 +380,7 @@ export function ActionMenu({
         ref={menuRef}
         id={menuId}
         role="menu"
+        tabIndex={-1}
         aria-label={label}
         aria-describedby={heading ? headingId : undefined}
         hidden={!open}

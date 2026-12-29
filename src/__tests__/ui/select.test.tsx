@@ -46,6 +46,8 @@ describe("Select", () => {
     expect(css).toContain("-webkit-appearance: none;");
     expect(css).toContain("box-sizing: border-box;");
     expect(css).toContain("padding: var(--nb-select-pad-y) var(--nb-select-pad-right)");
+    expect(css).toContain(".nb-select-wrap[hidden]");
+    expect(css).toContain("display: none;");
     expect(css).toContain(".nb-select:focus-visible");
     expect(css).toContain("var(--nb-select-accent)");
     expect(css).toContain('.nb-select[aria-invalid="true"]');
@@ -123,5 +125,27 @@ describe("Select", () => {
     expect(select.required).toBe(true);
     expect(select.getAttribute("aria-invalid")).toBe("true");
     expect(select.value).toBe("pro");
+  });
+
+  it("mirrors hidden onto the outer wrapper so the entire control conceals", () => {
+    const { container, rerender } = render(
+      <Select aria-label="Filter" fullWidth hidden>
+        <option value="all">All</option>
+      </Select>,
+    );
+
+    const wrap = container.firstElementChild as HTMLElement;
+    const select = screen.getByLabelText("Filter", { exact: false }) as HTMLSelectElement;
+    expect(wrap.hidden).toBe(true);
+    expect(select.hidden).toBe(true);
+
+    rerender(
+      <Select aria-label="Filter" fullWidth hidden={false}>
+        <option value="all">All</option>
+      </Select>,
+    );
+
+    expect(wrap.hidden).toBe(false);
+    expect(select.hidden).toBe(false);
   });
 });

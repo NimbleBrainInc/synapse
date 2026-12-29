@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionMenu } from "../../ui/components/ActionMenu.js";
 import { ConfirmDialog } from "../../ui/components/ConfirmDialog.js";
 import { Drawer } from "../../ui/components/Drawer.js";
+import { ListRow } from "../../ui/components/ListRow.js";
+import { Table } from "../../ui/components/Table.js";
 import { tokens } from "../../ui/tokens.js";
 
 afterEach(() => {
@@ -52,6 +54,9 @@ describe("ActionMenu", () => {
     const css = styles[0]?.textContent ?? "";
     expect(css).toContain(".nb-action-menu__list[hidden]");
     expect(css).toContain("display: none;");
+    expect(css).toContain(".nb-action-menu__list:focus");
+    expect(css).toContain("outline: none;");
+    expect(css).toContain("outline: 2px solid transparent;");
     expect(css).toContain("var(--nb-menu-bg)");
     expect(css).toContain("var(--nb-menu-border)");
     expect(css).toContain("var(--nb-menu-shadow)");
@@ -293,6 +298,8 @@ describe("ActionMenu", () => {
     const trigger = getTrigger();
     const menu = getMenu();
     expect(trigger.textContent).toBe("2 to do");
+    expect(trigger.style.getPropertyValue("--nb-btn-bg")).toBe(tokens.accent);
+    expect(trigger.style.padding).toBe("0.45rem 0.85rem");
     expect(menu.style.getPropertyValue("--nb-menu-min-width")).toBe("21rem");
     const headingId = menu.getAttribute("aria-describedby");
     expect(headingId).toBeTruthy();
@@ -345,18 +352,233 @@ describe("ActionMenu", () => {
     }
   });
 
-  it("handles empty or all-disabled menus safely on open and arrow keys", () => {
-    render(<ActionMenu label="Empty" items={[]} />);
-    const trigger = getTrigger();
+  it("handles empty and all-disabled menus safely on open and arrow keys", () => {
+    const { rerender } = render(<ActionMenu label="Empty" items={[]} />);
+    let trigger = getTrigger();
+    let menu = getMenu();
+    expect(menu.tabIndex).toBe(-1);
     trigger.focus();
     fireEvent.click(trigger);
-    expect(getMenu().hidden).toBe(false);
-    fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    fireEvent.keyDown(trigger, { key: "ArrowUp" });
-    fireEvent.keyDown(trigger, { key: "Home" });
-    fireEvent.keyDown(trigger, { key: "End" });
+    expect(menu.hidden).toBe(false);
+    expect(document.activeElement).toBe(menu);
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(document.activeElement).toBe(menu);
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(menu.hidden).toBe(true);
     expect(document.activeElement).toBe(trigger);
-    fireEvent.keyDown(trigger, { key: "Escape" });
+
+    rerender(
+      <ActionMenu
+        label="All disabled"
+        items={[{ label: "Locked", disabled: true, onSelect: vi.fn() }, { label: "Info only" }]}
+      />,
+    );
+    trigger = getTrigger();
+    menu = getMenu();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(menu.hidden).toBe(false);
+    expect(document.activeElement).toBe(menu);
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(document.activeElement).toBe(menu);
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(menu.hidden).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("stops click and activation key propagation inside clickable Table rows and ListRows", () => {
+    const onRowClick = vi.fn();
+    const onSelect = vi.fn();
+    const { unmount } = render(
+      <Table
+        data={[{ id: "1", name: "Acme" }]}
+        rowKey={(row) => row.id}
+        onRowClick={onRowClick}
+        columns={[
+          { key: "name", header: "Name", render: (row) => row.name },
+          {
+            key: "actions",
+            header: "Actions",
+            render: () => <ActionMenu label="Row actions" items={[{ label: "Edit", onSelect }]} />,
+          },
+        ]}
+      />,
+    );
+
+    const trigger = getTrigger();
+    const enterOnTrigger = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(trigger, enterOnTrigger);
+    expect(enterOnTrigger.defaultPrevented).toBe(false);
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    const spaceOnTrigger = new KeyboardEvent("keydown", {
+      key: " ",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(trigger, spaceOnTrigger);
+    expect(spaceOnTrigger.defaultPrevented).toBe(false);
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    fireEvent.click(trigger);
+    expect(getMenu().hidden).toBe(false);
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    const edit = getItem("Edit");
+    const enterOnItem = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(edit, enterOnItem);
+    expect(enterOnItem.defaultPrevented).toBe(false);
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    fireEvent.click(edit);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+    unmount();
+
+    const onListClick = vi.fn();
+    const onListSelect = vi.fn();
+    render(
+      <ListRow
+        title="Item"
+        interactive
+        onClick={onListClick}
+        trailing={
+          <ActionMenu label="Item actions" items={[{ label: "Open", onSelect: onListSelect }]} />
+        }
+      />,
+    );
+
+    const listTrigger = getTrigger();
+    const spaceOnListTrigger = new KeyboardEvent("keydown", {
+      key: " ",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(listTrigger, spaceOnListTrigger);
+    expect(spaceOnListTrigger.defaultPrevented).toBe(false);
+    fireEvent.click(listTrigger);
+    fireEvent.click(getItem("Open"));
+    expect(onListSelect).toHaveBeenCalledTimes(1);
+    expect(onListClick).not.toHaveBeenCalled();
+  });
+
+  it("contains forward Tab inside a Drawer when the trigger is the last tabbable control", () => {
+    const onClose = vi.fn();
+    render(
+      <Drawer open onClose={onClose}>
+        <Drawer.Header title="Details" onClose={onClose} />
+        <Drawer.Body>
+          <ActionMenu label="More" items={[{ label: "Edit", onSelect: vi.fn() }]} />
+        </Drawer.Body>
+      </Drawer>,
+    );
+
+    const closeBtn = screen.getByRole("button", { name: "Close" });
+    const trigger = getTrigger();
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(getItem("Edit"));
+
+    const tabEvent = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(getItem("Edit"), tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(closeBtn);
     expect(getMenu().hidden).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(trigger).toBeDefined();
+  });
+
+  it("keeps focus inside an open menu when the focused item is removed and handles Escape from the menu container in a Drawer", () => {
+    const onClose = vi.fn();
+    const itemsA = [
+      { label: "Archive", onSelect: vi.fn() },
+      { label: "Review", onSelect: vi.fn() },
+    ];
+    const itemsB = [{ label: "Review", onSelect: vi.fn() }];
+    const { rerender } = render(
+      <Drawer open onClose={onClose}>
+        <Drawer.Header title="Details" onClose={onClose} />
+        <Drawer.Body>
+          <ActionMenu label="Item actions" items={itemsA} />
+        </Drawer.Body>
+      </Drawer>,
+    );
+
+    const trigger = getTrigger();
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(getItem("Archive"));
+
+    rerender(
+      <Drawer open onClose={onClose}>
+        <Drawer.Header title="Details" onClose={onClose} />
+        <Drawer.Body>
+          <ActionMenu label="Item actions" items={itemsB} />
+        </Drawer.Body>
+      </Drawer>,
+    );
+    expect(document.activeElement).toBe(getItem("Review"));
+
+    fireEvent.keyDown(getItem("Review"), { key: "Escape" });
+    expect(getMenu().hidden).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Removing the last remaining enabled item focuses the menu container itself.
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(getItem("Review"));
+    rerender(
+      <Drawer open onClose={onClose}>
+        <Drawer.Header title="Details" onClose={onClose} />
+        <Drawer.Body>
+          <ActionMenu label="Item actions" items={[]} />
+        </Drawer.Body>
+      </Drawer>,
+    );
+    expect(document.activeElement).toBe(getMenu());
+    fireEvent.keyDown(getMenu(), { key: "Escape" });
+    expect(getMenu().hidden).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("measures alignment against the nearest scrolling pane rather than only the viewport", () => {
+    const innerWidth = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 1200, configurable: true });
+      const { container } = render(
+        <div data-pane="" style={{ overflowY: "auto" }}>
+          <ActionMenu label="Actions" items={[{ label: "Edit", onSelect: vi.fn() }]} />
+        </div>,
+      );
+      const pane = container.querySelector("[data-pane]") as HTMLElement;
+      const root = pane.firstElementChild as HTMLElement;
+      const menu = getMenu();
+      const trigger = getTrigger();
+
+      // A 480px right-side pane starting at x=720: trigger near pane's left edge clips
+      // against the pane even though plenty of viewport sits to the left.
+      mockRect(pane, { left: 720, right: 1200, width: 480 });
+      mockRect(root, { left: 740, right: 772 });
+      mockRect(menu, { width: 176 });
+      fireEvent.click(trigger);
+      expect(menu.className).toContain("nb-action-menu__list--left");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: innerWidth, configurable: true });
+    }
   });
 });

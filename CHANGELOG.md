@@ -6,9 +6,15 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-29
+
 ### Added
 
 - **`Select` and `ActionMenu` primitives in `@nimblebrain/synapse/ui`.** `Select` wraps native `<select>` with `appearance: none`, `Button`-aligned `sm`/`md` sizing, `field`/`toolbar` surface variants, `fullWidth`, focus-visible and `aria-invalid` rings, and an inline `currentColor` chevron that tracks light/dark tokens. `ActionMenu` provides the WAI-ARIA overflow (`⋯`) menu-button pattern with custom trigger support, optional heading, danger/disabled items, Arrow/Home/End/Escape/Tab navigation, `Escape` propagation isolation inside `Drawer`/`ConfirmDialog`, trigger focus restoration before `onSelect`, outside-pointer/resize dismissal, and pane- and viewport-aware left/right alignment.
+
+### Changed
+
+- **Preview hosts send the NimbleBrain host palette and keep the app frame transparent.** Local dev preview pages (`/__preview` and the standalone preview server) now inject the host palette consistently across light and dark modes while preserving the iframe's own `color-scheme`.
 
 ## [0.40.0] - 2026-11-16
 

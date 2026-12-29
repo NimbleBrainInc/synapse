@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`Select` and `ActionMenu` primitives in `@nimblebrain/synapse/ui`.** `Select` wraps native `<select>` with `appearance: none`, `Button`-aligned `sm`/`md` sizing, `field`/`toolbar` surface variants, `fullWidth`, focus-visible and `aria-invalid` rings, and an inline `currentColor` chevron that tracks light/dark tokens. `ActionMenu` provides the WAI-ARIA overflow (`⋯`) menu-button pattern with custom trigger support, optional heading, danger/disabled items, Arrow/Home/End/Escape/Tab navigation, `Escape` propagation isolation inside `Drawer`/`ConfirmDialog`, trigger focus restoration before `onSelect`, outside-pointer/resize dismissal, and pane- and viewport-aware left/right alignment.
+
 ## [0.40.0] - 2026-11-16
 
 ### Changed

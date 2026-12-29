@@ -1,0 +1,89 @@
+---
+title: Select
+description: A token-styled wrapper around native `<select>` with a theme-aware chevron and Button-matched sizing.
+---
+
+`Select` wraps the native `<select>` element so keyboard navigation, screen
+readers, form submission, and mobile pickers stay native while visual chrome
+matches `Button` and `SearchField`.
+
+It renders an inline SVG chevron using `currentColor` (`tokens.fgMuted`), so
+light and dark themes resolve in CSS with no hard-coded data-URI color and no
+React re-render.
+
+```tsx
+import { Select } from "@nimblebrain/synapse/ui";
+import { useState } from "react";
+
+function StatusFilter() {
+  const [status, setStatus] = useState("all");
+
+  return (
+    <Select
+      aria-label="Filter by status"
+      variant="toolbar"
+      size="sm"
+      value={status}
+      onChange={(e) => setStatus(e.currentTarget.value)}
+    >
+      <option value="all">All</option>
+      <option value="active">Active</option>
+      <option value="paused">Paused</option>
+    </Select>
+  );
+}
+```
+
+## Variants and sizes
+
+Use `variant="field"` (the default) inside forms and dialogs (`tokens.bg`
+surface), and `variant="toolbar"` in inline filter bars (`tokens.bgSubtle`
+surface). `size` aligns padding, font size, line height, and radius with
+`Button`.
+
+```tsx
+<>
+  <Select aria-label="Role" fullWidth value={role} onChange={(e) => setRole(e.target.value)}>
+    <option value="member">Member</option>
+    <option value="admin">Admin</option>
+  </Select>
+
+  <Select
+    aria-label="Rows per page"
+    variant="toolbar"
+    size="sm"
+    value={pageSize}
+    onChange={onPageSize}
+  >
+    <option value={25}>25</option>
+    <option value={50}>50</option>
+  </Select>
+</>
+```
+
+## Props
+
+`Select` forwards its `ref` to the underlying `<select>` element and passes
+standard `SelectHTMLAttributes<HTMLSelectElement>` (except `size` and `multiple`)
+through to the `<select>`. `className` and `style` apply to the outer wrapper so
+layout properties such as `width`, `flex`, and `minWidth` keep the chevron
+aligned with the control.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `size` | `"sm"` \| `"md"` | `"md"` |
+| `variant` | `"field"` \| `"toolbar"` | `"field"` |
+| `fullWidth` | `boolean` | `false` |
+| `…rest` | `Omit<SelectHTMLAttributes<HTMLSelectElement>, "size" \| "multiple">` | None |
+
+## Accessibility
+
+- Label every `Select` with a `<label htmlFor={...}>`, a wrapping `<label>`, or `aria-label`.
+- Keyboard focus shows a `:focus-visible` ring using `tokens.accent` (or `tokens.danger` when `aria-invalid="true"`).
+- The chevron SVG is `aria-hidden="true"` and `pointer-events: none`, so it never intercepts clicks or pollutes the accessible name.
+
+## Related
+
+- [`Button`](/docs/components/button): matches `size="sm"` and `size="md"` height and radius.
+- [`SearchField`](/docs/components/searchfield): pair with `variant="toolbar"` in filter bars.
+- [`SegmentedControl`](/docs/components/segmentedcontrol): prefer for 2–4 visible options.

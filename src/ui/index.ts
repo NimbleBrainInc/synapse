@@ -14,6 +14,7 @@
  */
 
 // Tier C — components
+export { ActionMenu, type ActionMenuItem, type ActionMenuProps } from "./components/ActionMenu.js";
 export { Avatar } from "./components/Avatar.js";
 export { Badge, type BadgeTone } from "./components/Badge.js";
 export { Breadcrumb, type Crumb } from "./components/Breadcrumb.js";
@@ -28,6 +29,12 @@ export { Pagination } from "./components/Pagination.js";
 export { Prose } from "./components/Prose.js";
 export { SearchField } from "./components/SearchField.js";
 export { SegmentedControl } from "./components/SegmentedControl.js";
+export {
+  Select,
+  type SelectProps,
+  type SelectSize,
+  type SelectVariant,
+} from "./components/Select.js";
 export { Spinner } from "./components/Spinner.js";
 export { type Status, StatusDot } from "./components/StatusDot.js";
 export { type Column, Table } from "./components/Table.js";

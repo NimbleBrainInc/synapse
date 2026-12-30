@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`ActionMenu` defaults to a borderless vertical three-dot (`⋮`) ghost trigger.** The default icon trigger now renders `⋮` with `variant="ghost"` and size-matched square padding (`0.3rem` for `sm`, `0.45rem` for `md`) instead of a bordered horizontal `⋯` secondary button. Pass `variant="secondary"` to keep the bordered trigger style.
+
 ## [0.41.0] - 2026-12-29
 
 ### Added

@@ -1,5 +1,5 @@
 /**
- * ActionMenu — an accessible overflow (`⋯`) menu behind a `Button` trigger.
+ * ActionMenu — an accessible overflow (`⋮`) menu behind a `Button` trigger.
  *
  * Implements the WAI-ARIA menu-button pattern:
  * - ArrowDown/ArrowUp on the closed trigger open the menu at the first/last enabled item.
@@ -129,9 +129,9 @@ export interface ActionMenuProps {
   label: string;
   /** Items rendered inside the menu in order. */
   items: ActionMenuItem[];
-  /** Custom trigger content. Defaults to a three-dot (`⋯`) icon. */
+  /** Custom trigger content. Defaults to a vertical three-dot (`⋮`) icon. */
   trigger?: ReactNode;
-  /** Trigger `Button` variant. Defaults to `"secondary"`. */
+  /** Trigger `Button` variant. Defaults to `"ghost"`. */
   variant?: "primary" | "secondary" | "ghost";
   /** Trigger `Button` size. Defaults to `"sm"`. */
   size?: "sm" | "md";
@@ -148,9 +148,9 @@ export interface ActionMenuProps {
 function MoreDotsIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="3.5" cy="8" r="1.25" fill="currentColor" />
+      <circle cx="8" cy="3.5" r="1.25" fill="currentColor" />
       <circle cx="8" cy="8" r="1.25" fill="currentColor" />
-      <circle cx="12.5" cy="8" r="1.25" fill="currentColor" />
+      <circle cx="8" cy="12.5" r="1.25" fill="currentColor" />
     </svg>
   );
 }
@@ -163,7 +163,7 @@ export function ActionMenu({
   label,
   items,
   trigger,
-  variant = "secondary",
+  variant = "ghost",
   size = "sm",
   heading,
   minWidth = DEFAULT_MIN_WIDTH,
@@ -365,6 +365,7 @@ export function ActionMenu({
       <Button
         variant={variant}
         size={size}
+        style={trigger == null ? { padding: size === "md" ? "0.45rem" : "0.3rem" } : undefined}
         aria-label={label}
         title={label}
         aria-haspopup="menu"

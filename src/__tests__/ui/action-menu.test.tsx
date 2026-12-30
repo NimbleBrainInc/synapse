@@ -102,6 +102,13 @@ describe("ActionMenu", () => {
     expect(getItem("Disabled").disabled).toBe(true);
     expect(getItem("Archive").className).toContain("nb-action-menu__item--danger");
     expect(trigger.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    // Default trigger is a borderless ghost button with a vertical 3-dot icon.
+    expect(trigger.style.getPropertyValue("--nb-btn-bg")).toBe("transparent");
+    expect(trigger.style.getPropertyValue("--nb-btn-border")).toBe("");
+    expect(trigger.style.padding).toBe("0.3rem");
+    const circles = Array.from(trigger.querySelectorAll("svg circle"));
+    expect(circles.map((c) => c.getAttribute("cx"))).toEqual(["8", "8", "8"]);
+    expect(circles.map((c) => c.getAttribute("cy"))).toEqual(["3.5", "8", "12.5"]);
 
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
@@ -307,6 +314,25 @@ describe("ActionMenu", () => {
     expect(heading?.getAttribute("role")).toBe("presentation");
     expect(heading?.textContent).toBe("Before going live");
     expect(getItem("Verify domain").className).toContain("nb-action-menu__item--wrap");
+  });
+
+  it("scales square padding by size for default icon triggers and preserves button padding for falsy custom triggers", () => {
+    const items = [{ label: "Edit", onSelect: vi.fn() }];
+    const { rerender } = render(<ActionMenu label="Actions" size="sm" items={items} />);
+    expect(getTrigger().style.padding).toBe("0.3rem");
+
+    rerender(<ActionMenu label="Actions" size="md" items={items} />);
+    expect(getTrigger().style.padding).toBe("0.45rem");
+
+    rerender(<ActionMenu label="Count" trigger={0} size="sm" items={items} />);
+    expect(getTrigger().textContent).toBe("0");
+    expect(getTrigger().querySelector("svg")).toBeNull();
+    expect(getTrigger().style.padding).toBe("0.3rem 0.6rem");
+
+    rerender(<ActionMenu label="Count" trigger={0} size="md" items={items} />);
+    expect(getTrigger().textContent).toBe("0");
+    expect(getTrigger().querySelector("svg")).toBeNull();
+    expect(getTrigger().style.padding).toBe("0.45rem 0.85rem");
   });
 
   it("aligns right when space exists on the left, flips left near the left edge, and picks the roomier side in narrow viewports", () => {

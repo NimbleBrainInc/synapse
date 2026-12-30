@@ -3,10 +3,13 @@ import { KeyboardForwarder } from "../keyboard.js";
 
 function fireKeydown(
   key: string,
-  modifiers: Partial<Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">> = {},
+  modifiers: Partial<
+    Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey" | "code">
+  > = {},
 ) {
   const event = new KeyboardEvent("keydown", {
     key,
+    code: modifiers.code ?? "",
     ctrlKey: modifiers.ctrlKey ?? false,
     metaKey: modifiers.metaKey ?? false,
     shiftKey: modifiers.shiftKey ?? false,
@@ -121,6 +124,61 @@ describe("KeyboardForwarder", () => {
     expect(altGraphEvent.defaultPrevented).toBe(false);
 
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("does NOT forward or cancel non-Latin layout clipboard and undo shortcuts", () => {
+    forwarder = new KeyboardForwarder(send);
+
+    // Russian Cyrillic layout reports non-ASCII event.key with physical Key* codes.
+    const cyrillicNative = [
+      { key: "с", code: "KeyC" },
+      { key: "м", code: "KeyV" },
+      { key: "ч", code: "KeyX" },
+      { key: "ф", code: "KeyA" },
+      { key: "я", code: "KeyZ" },
+      { key: "н", code: "KeyY" },
+    ];
+    for (const { key, code } of cyrillicNative) {
+      expect(fireKeydown(key, { ctrlKey: true, code }).defaultPrevented).toBe(false);
+      expect(fireKeydown(key, { metaKey: true, code }).defaultPrevented).toBe(false);
+    }
+
+    expect(send).not.toHaveBeenCalled();
+
+    // Non-Latin layout host shortcut (Ctrl+K on Cyrillic) still forwards.
+    expect(fireKeydown("л", { ctrlKey: true, code: "KeyK" }).defaultPrevented).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Latin remapped layouts (AZERTY/Dvorak) on event.key", () => {
+    forwarder = new KeyboardForwarder(send);
+
+    // AZERTY Ctrl+A is physical KeyQ with ASCII key "a" — stays native.
+    expect(fireKeydown("a", { ctrlKey: true, code: "KeyQ" }).defaultPrevented).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+
+    // AZERTY Ctrl+Q is physical KeyA with ASCII key "q" — still forwards.
+    expect(fireKeydown("q", { ctrlKey: true, code: "KeyA" }).defaultPrevented).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("does NOT forward or cancel macOS Ctrl+letter text-editing shortcuts on Apple platforms", () => {
+    const platformSpy = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    try {
+      forwarder = new KeyboardForwarder(send);
+
+      for (const key of ["e", "k", "d", "h", "f", "b"]) {
+        expect(fireKeydown(key, { ctrlKey: true }).defaultPrevented).toBe(false);
+      }
+      expect(fireKeydown("E", { ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false);
+      expect(send).not.toHaveBeenCalled();
+
+      // Cmd shortcuts still forward on macOS.
+      expect(fireKeydown("k", { metaKey: true }).defaultPrevented).toBe(true);
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      platformSpy.mockRestore();
+    }
   });
 
   it("forwards host shortcuts (Cmd+K, Cmd+J, Shift+Cmd+O) and cancels their default", () => {

@@ -206,10 +206,12 @@ export interface ConnectOptions {
    * own shortcuts still fire while focus is inside the app.
    *
    * Defaults to `true` on hosts that declare `ai.nimblebrain/keydown`, which
-   * forwards Escape and Ctrl/Cmd shortcuts except AltGr input and native
-   * text-editing keys (clipboard, undo/redo, word/line delete, and caret
-   * movement). Pass `false` to opt out, or an array to forward only the listed
-   * combos.
+   * forwards Escape and Ctrl/Cmd shortcuts except Ctrl+Alt / AltGraph combos
+   * (without Meta), Ctrl+letter combos (without Cmd) on Apple platforms, and
+   * native text-editing keys (clipboard, undo/redo, word/line delete, and caret
+   * movement, including non-Latin layouts). Pass `false` to opt out, or a
+   * `KeyForwardConfig[]` array to forward only the listed combos (including any
+   * excluded from the default set).
    *
    * Forwarding is on only where the host declares `ai.nimblebrain/keydown`, and
    * stays off everywhere else — a `preventDefault` on a host that does nothing with

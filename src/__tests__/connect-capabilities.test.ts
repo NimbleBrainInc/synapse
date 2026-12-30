@@ -1011,8 +1011,14 @@ describe("connect() capabilities", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     }
 
-    it("is off unless asked for", async () => {
+    it("forwards the default set by default on a host that declares keydown", async () => {
       app = await connectAndHandshake();
+      pressEscape();
+      expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(1);
+    });
+
+    it("stays off when explicitly disabled with forwardKeys: false", async () => {
+      app = await connectAndHandshake({ forwardKeys: false });
       pressEscape();
       expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(0);
     });

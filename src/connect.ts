@@ -98,7 +98,7 @@ const REPLAYED_METHODS: ReadonlySet<string> = new Set([TOOL_INPUT_METHOD, TOOL_R
  * composable functions over it — import them from the package root.
  */
 export async function connect(options: ConnectOptions): Promise<App> {
-  const { name, version, autoResize = false, forwardKeys } = options;
+  const { name, version, autoResize = false, forwardKeys = true } = options;
 
   let destroyed = false;
 

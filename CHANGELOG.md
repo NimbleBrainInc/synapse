@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`connect()` now defaults `forwardKeys` to `true` on hosts declaring `ai.nimblebrain/keydown`.** Apps no longer need to pass `forwardKeys: true` to receive host shortcuts while focus is in the iframe; forwarding stays off on hosts that do not declare the extension (including the bundled dev preview hosts). The default matcher leaves AltGr character input and native text-editing shortcuts (clipboard, undo/redo, word/line delete, and caret movement) untouched. Pass `forwardKeys: false` to opt out, or pass a `KeyForwardConfig[]` array to forward only specific combos.
+
 ## [0.42.0] - 2026-12-29
 
 ### Changed

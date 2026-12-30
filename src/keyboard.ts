@@ -5,9 +5,31 @@ import type { KeyForwardConfig } from "./types.js";
 type SendFn = (method: string, params: Record<string, unknown>) => void;
 
 /**
+ * Lowercased `KeyboardEvent.key` values that stay native under Ctrl/Cmd in the
+ * default matcher: clipboard, undo/redo, word/line delete, and caret movement.
+ */
+const NATIVE_MODIFIED_KEYS: ReadonlySet<string> = new Set([
+  "c",
+  "v",
+  "x",
+  "a",
+  "z",
+  "y",
+  "backspace",
+  "delete",
+  "arrowleft",
+  "arrowright",
+  "arrowup",
+  "arrowdown",
+  "home",
+  "end",
+]);
+
+/**
  * Forward keyboard shortcuts from the iframe document to the host.
  *
- * By default, forwards all Ctrl/Cmd+key combos and Escape.
+ * By default, forwards Escape and Ctrl/Cmd shortcuts except AltGr input and
+ * native text-editing keys (clipboard, undo/redo, delete, caret movement).
  * Apps can customize via `forwardKeys` config.
  */
 export class KeyboardForwarder {
@@ -56,12 +78,20 @@ export class KeyboardForwarder {
       );
     }
 
-    // Default: forward all Ctrl/Cmd combos + Escape,
-    // EXCEPT clipboard shortcuts (c, v, x, a) which the browser must handle natively.
+    // Default: forward Escape and Ctrl/Cmd shortcuts, leaving AltGr character
+    // input and native text-editing keys (clipboard, undo/redo, delete, caret
+    // movement) for the browser to handle.
     if (event.key === "Escape") return true;
     if (event.ctrlKey || event.metaKey) {
-      const key = event.key.toLowerCase();
-      if (key === "c" || key === "v" || key === "x" || key === "a") return false;
+      // AltGr is reported as Ctrl+Alt on Windows and/or via the AltGraph
+      // modifier state; never intercept it as a host shortcut.
+      if (
+        !event.metaKey &&
+        ((event.ctrlKey && event.altKey) || event.getModifierState?.("AltGraph"))
+      ) {
+        return false;
+      }
+      if (NATIVE_MODIFIED_KEYS.has(event.key.toLowerCase())) return false;
       return true;
     }
     return false;

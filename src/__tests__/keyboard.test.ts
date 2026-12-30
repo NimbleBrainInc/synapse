@@ -66,16 +66,92 @@ describe("KeyboardForwarder", () => {
   it("does NOT forward clipboard shortcuts (Cmd+C, Cmd+V, Cmd+X, Cmd+A)", () => {
     forwarder = new KeyboardForwarder(send);
 
-    fireKeydown("c", { metaKey: true });
-    fireKeydown("v", { metaKey: true });
-    fireKeydown("x", { metaKey: true });
-    fireKeydown("a", { metaKey: true });
-    fireKeydown("c", { ctrlKey: true });
-    fireKeydown("v", { ctrlKey: true });
-    fireKeydown("x", { ctrlKey: true });
-    fireKeydown("a", { ctrlKey: true });
+    for (const key of ["c", "v", "x", "a"]) {
+      expect(fireKeydown(key, { metaKey: true }).defaultPrevented).toBe(false);
+      expect(fireKeydown(key, { ctrlKey: true }).defaultPrevented).toBe(false);
+    }
 
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("does NOT forward or cancel native text-editing shortcuts", () => {
+    forwarder = new KeyboardForwarder(send);
+
+    const editingKeys = [
+      "z",
+      "y",
+      "Backspace",
+      "Delete",
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "Home",
+      "End",
+    ];
+    for (const key of editingKeys) {
+      expect(fireKeydown(key, { metaKey: true }).defaultPrevented).toBe(false);
+      expect(fireKeydown(key, { ctrlKey: true }).defaultPrevented).toBe(false);
+    }
+    // Shift variants such as redo (Shift+Cmd+Z) and selection movement
+    expect(fireKeydown("Z", { metaKey: true, shiftKey: true }).defaultPrevented).toBe(false);
+    expect(fireKeydown("ArrowLeft", { metaKey: true, shiftKey: true }).defaultPrevented).toBe(
+      false,
+    );
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("does NOT forward or cancel AltGr character input", () => {
+    forwarder = new KeyboardForwarder(send);
+
+    // Windows reports AltGr as Ctrl+Alt; browsers may also report AltGraph state.
+    const ctrlAltAt = fireKeydown("@", { ctrlKey: true, altKey: true });
+    expect(ctrlAltAt.defaultPrevented).toBe(false);
+
+    // Explicit AltGraph modifier state with Ctrl (even if altKey is false).
+    const altGraphEvent = new KeyboardEvent("keydown", {
+      key: "@",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    vi.spyOn(altGraphEvent, "getModifierState").mockImplementation((mod) => mod === "AltGraph");
+    document.dispatchEvent(altGraphEvent);
+    expect(altGraphEvent.defaultPrevented).toBe(false);
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("forwards host shortcuts (Cmd+K, Cmd+J, Shift+Cmd+O) and cancels their default", () => {
+    forwarder = new KeyboardForwarder(send);
+
+    expect(fireKeydown("k", { metaKey: true }).defaultPrevented).toBe(true);
+    expect(fireKeydown("j", { metaKey: true }).defaultPrevented).toBe(true);
+    expect(fireKeydown("O", { metaKey: true, shiftKey: true }).defaultPrevented).toBe(true);
+
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenNthCalledWith(1, "ai.nimblebrain/keydown", {
+      key: "k",
+      ctrlKey: false,
+      metaKey: true,
+      shiftKey: false,
+      altKey: false,
+    });
+    expect(send).toHaveBeenNthCalledWith(2, "ai.nimblebrain/keydown", {
+      key: "j",
+      ctrlKey: false,
+      metaKey: true,
+      shiftKey: false,
+      altKey: false,
+    });
+    expect(send).toHaveBeenNthCalledWith(3, "ai.nimblebrain/keydown", {
+      key: "O",
+      ctrlKey: false,
+      metaKey: true,
+      shiftKey: true,
+      altKey: false,
+    });
   });
 
   it("forwards Escape by default", () => {

@@ -94,7 +94,9 @@ describe("preview host HTML", () => {
     expect(html).toContain('name:"synapse-preview"');
     expect(html).toContain('"ai.nimblebrain/open":{}');
     expect(html).toContain('"ai.nimblebrain/open-connector-settings":{}');
-    expect(html).toContain('"ai.nimblebrain/keydown":{}');
+    // Preview has no host shortcuts to execute; declaring keydown would
+    // preventDefault native shortcuts inside the iframe for nothing.
+    expect(html).not.toContain('"ai.nimblebrain/keydown"');
   });
 
   it("preserves original request ID in tool call proxy", () => {
@@ -147,7 +149,7 @@ describe("preview host HTML", () => {
     const html = getPreviewHtml("hello");
     expect(html).toContain("updateModelContext:");
     expect(html).toContain('"ai.nimblebrain/open"');
-    expect(html).toContain('"ai.nimblebrain/keydown"');
+    expect(html).not.toContain('"ai.nimblebrain/keydown"');
   });
 
   it("publishes only style variables the spec's enum names", () => {

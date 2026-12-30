@@ -26,7 +26,7 @@ function connect(options: ConnectOptions): Promise<App>;
 | `name` | `string` | App name (must match registered bundle name) |
 | `version` | `string` | Semver version |
 | `autoResize` | `boolean?` | Observe `document.body` and auto-send `size-changed`. Default `false` |
-| `forwardKeys` | `boolean \| KeyForwardConfig[]?` | Forward keyboard shortcuts to the host so its own shortcuts fire while focus is in the app. Defaults to `true` (Escape plus every Ctrl/Cmd combo except the clipboard keys) when the host declares `ai.nimblebrain/keydown`; pass `false` to opt out or an array for specific combos. Otherwise keys are not captured. |
+| `forwardKeys` | `boolean \| KeyForwardConfig[]?` | Forward keyboard shortcuts to the host so its own shortcuts fire while focus is in the app. Defaults to `true` (Escape and Ctrl/Cmd shortcuts except AltGr input and native text-editing keys such as clipboard, undo/redo, delete, and caret movement) when the host declares `ai.nimblebrain/keydown`; pass `false` to opt out or an array for specific combos. Otherwise keys are not captured. |
 | `on` | `Record<string, (data) => void>?` | Pre-register event handlers before the handshake, so no early messages are lost |
 
 ## `App` properties

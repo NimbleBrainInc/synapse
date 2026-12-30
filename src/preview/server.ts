@@ -97,8 +97,7 @@ ${PREVIEW_APPLY_THEME_JS}
               updateModelContext: { text: {}, structuredContent: {} },
               experimental: {
                 "ai.nimblebrain/open": {},
-                "ai.nimblebrain/open-connector-settings": {},
-                "ai.nimblebrain/keydown": {}
+                "ai.nimblebrain/open-connector-settings": {}
               }
             },
             hostContext: { theme: darkMode ? "dark" : "light", styles: { variables: tokens } }
@@ -139,9 +138,6 @@ ${PREVIEW_APPLY_THEME_JS}
         if (isRequest(msg)) post({ jsonrpc: "2.0", id: msg.id, result: {} });
         return;
       }
-
-      // ai.nimblebrain/keydown — ignore in preview
-      if (msg.method === "ai.nimblebrain/keydown") return;
 
       // ui/update-model-context — log (ext-apps spec)
       if (msg.method === "ui/update-model-context") {

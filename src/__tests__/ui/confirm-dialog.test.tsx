@@ -711,8 +711,8 @@ describe("Escape while the host forwards keys", () => {
   // touched. Nothing in the rest of this suite can see that: `pressEscape`
   // dispatches into a document with no forwarder on it.
   //
-  // Every fleet app passes `forwardKeys`, and two of them render a `Drawer`, so
-  // this is the configuration the kit actually ships into.
+  // `connect()` enables keyboard forwarding by default on hosts that declare
+  // `ai.nimblebrain/keydown`, so this is the configuration the kit ships into.
   function withForwarder(run: () => void): void {
     const forwarder = new KeyboardForwarder(vi.fn());
     try {

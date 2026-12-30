@@ -102,6 +102,12 @@ describe("ActionMenu", () => {
     expect(getItem("Disabled").disabled).toBe(true);
     expect(getItem("Archive").className).toContain("nb-action-menu__item--danger");
     expect(trigger.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    // Default trigger is a borderless ghost button with a vertical 3-dot icon.
+    expect(trigger.style.getPropertyValue("--nb-btn-bg")).toBe("transparent");
+    expect(trigger.style.getPropertyValue("--nb-btn-border")).toBe("");
+    const circles = Array.from(trigger.querySelectorAll("svg circle"));
+    expect(circles.map((c) => c.getAttribute("cx"))).toEqual(["8", "8", "8"]);
+    expect(circles.map((c) => c.getAttribute("cy"))).toEqual(["3.5", "8", "12.5"]);
 
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");

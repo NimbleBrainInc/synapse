@@ -1007,19 +1007,34 @@ describe("connect() capabilities", () => {
   });
 
   describe("keyboard forwarding", () => {
-    function pressEscape() {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    function pressEscape(): KeyboardEvent {
+      const event = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      document.dispatchEvent(event);
+      return event;
     }
 
-    it("is off unless asked for", async () => {
+    it("forwards the default set by default on a host that declares keydown", async () => {
       app = await connectAndHandshake();
-      pressEscape();
+      const event = pressEscape();
+      expect(event.defaultPrevented).toBe(true);
+      expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(1);
+    });
+
+    it("stays off when explicitly disabled with forwardKeys: false", async () => {
+      app = await connectAndHandshake({ forwardKeys: false });
+      const event = pressEscape();
+      expect(event.defaultPrevented).toBe(false);
       expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(0);
     });
 
     it("forwards the default set when enabled on a NimbleBrain host", async () => {
       app = await connectAndHandshake({ forwardKeys: true });
-      pressEscape();
+      const event = pressEscape();
+      expect(event.defaultPrevented).toBe(true);
       expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(1);
     });
 
@@ -1027,13 +1042,26 @@ describe("connect() capabilities", () => {
       app = await connectAndHandshake({ forwardKeys: [{ key: "k", meta: true }] });
 
       document.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
+        new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true, cancelable: true }),
       );
       expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(1);
 
       // Escape is in the default set but not in this one.
-      pressEscape();
+      const escapeEvent = pressEscape();
+      expect(escapeEvent.defaultPrevented).toBe(false);
       expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(1);
+    });
+
+    it("stays off by default on a host that did not declare keydown", async () => {
+      app = await connectAndHandshake(
+        {},
+        makeInitResult("nimblebrain", {
+          hostCapabilities: { ...FULL_HOST_CAPABILITIES, experimental: {} },
+        }),
+      );
+      const event = pressEscape();
+      expect(event.defaultPrevented).toBe(false);
+      expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(0);
     });
 
     it("stays off where the host did not declare it, whatever the host is called", async () => {
@@ -1043,14 +1071,16 @@ describe("connect() capabilities", () => {
           hostCapabilities: { ...FULL_HOST_CAPABILITIES, experimental: {} },
         }),
       );
-      pressEscape();
+      const event = pressEscape();
+      expect(event.defaultPrevented).toBe(false);
       expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(0);
     });
 
     it("destroy() removes the listener", async () => {
       app = await connectAndHandshake({ forwardKeys: true });
       app.destroy();
-      pressEscape();
+      const event = pressEscape();
+      expect(event.defaultPrevented).toBe(false);
       expect(sentNotifications("ai.nimblebrain/keydown")).toHaveLength(0);
     });
   });

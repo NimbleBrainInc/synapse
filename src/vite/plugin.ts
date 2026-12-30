@@ -383,7 +383,7 @@ ${PREVIEW_APPLY_THEME_JS}
           hostInfo:{name:"synapse-preview",version:"preview"},
           hostCapabilities:{openLinks:{},serverTools:{},serverResources:{listChanged:true},
             updateModelContext:{text:{},structuredContent:{}},
-            experimental:{"ai.nimblebrain/open":{},"ai.nimblebrain/open-connector-settings":{},"ai.nimblebrain/keydown":{}}},
+            experimental:{"ai.nimblebrain/open":{},"ai.nimblebrain/open-connector-settings":{}}},
           hostContext:{theme:dark?"dark":"light",styles:{variables:getTokens(dark)}}
         }});
         return;
@@ -417,7 +417,6 @@ ${PREVIEW_APPLY_THEME_JS}
       // The open requests are logged and answered: preview has nothing to open.
       if (OPENS.indexOf(msg.method) !== -1) { console.log("[open]", msg.method, msg.params); if (isRequest(msg)) post({jsonrpc:"2.0",id:msg.id,result:{}}); }
       else if (msg.method === "ui/update-model-context") { console.log("[model-context]", msg.params?.structuredContent); if (isRequest(msg)) post({jsonrpc:"2.0",id:msg.id,result:{}}); }
-      else if (msg.method === "ai.nimblebrain/keydown") { /* ignore */ }
       else if (msg.method) console.log("[bridge]", msg.method, msg);
     });
 

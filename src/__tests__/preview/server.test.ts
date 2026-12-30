@@ -56,4 +56,8 @@ describe("preview host HTML", () => {
     expect(html).toContain('src="http://localhost:5173"');
     expect(html).toContain('fetch("http://localhost:8001/mcp"');
   });
+
+  it("does not declare ai.nimblebrain/keydown since preview handles no host shortcuts", () => {
+    expect(html).not.toContain('"ai.nimblebrain/keydown"');
+  });
 });

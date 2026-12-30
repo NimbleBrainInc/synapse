@@ -205,9 +205,13 @@ export interface ConnectOptions {
    * Forward keyboard shortcuts from this iframe up to the host, so the host's
    * own shortcuts still fire while focus is inside the app.
    *
-   * `true` forwards the default set (Escape plus every Ctrl/Cmd combo except
-   * the clipboard keys the browser must handle itself); an array forwards
-   * exactly the listed combos. Absent means no forwarding.
+   * Defaults to `true` on hosts that declare `ai.nimblebrain/keydown`, which
+   * forwards Escape and Ctrl/Cmd shortcuts except Ctrl+Alt / AltGraph combos
+   * (without Meta), Ctrl+letter combos (without Cmd) on Apple platforms, and
+   * native text-editing keys (clipboard, undo/redo, word/line delete, and caret
+   * movement, including non-Latin layouts). Pass `false` to opt out, or a
+   * `KeyForwardConfig[]` array to forward only the listed combos (including any
+   * excluded from the default set).
    *
    * Forwarding is on only where the host declares `ai.nimblebrain/keydown`, and
    * stays off everywhere else — a `preventDefault` on a host that does nothing with

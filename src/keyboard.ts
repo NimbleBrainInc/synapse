@@ -5,10 +5,63 @@ import type { KeyForwardConfig } from "./types.js";
 type SendFn = (method: string, params: Record<string, unknown>) => void;
 
 /**
+ * Lowercased `KeyboardEvent.key` values that stay native under Ctrl/Cmd in the
+ * default matcher: clipboard, undo/redo, word/line delete, and caret movement.
+ */
+const NATIVE_MODIFIED_KEYS: ReadonlySet<string> = new Set([
+  "c",
+  "v",
+  "x",
+  "a",
+  "z",
+  "y",
+  "backspace",
+  "delete",
+  "arrowleft",
+  "arrowright",
+  "arrowup",
+  "arrowdown",
+  "home",
+  "end",
+]);
+
+const CODE_KEY_LETTER = /^Key[A-Z]$/;
+const ASCII_LETTER = /^[a-z]$/;
+const APPLE_PLATFORM = /\b(mac|iphone|ipad|ipod)/i;
+
+/**
+ * Resolve the lowercased key name used by the default exclusion checks.
+ *
+ * Keeps `event.key` for ASCII characters (so Latin remaps like AZERTY/Dvorak
+ * follow the layout), and falls back to `event.code` (`KeyA`–`KeyZ`) when
+ * `event.key` is a single non-ASCII character (so non-Latin layouts like
+ * Cyrillic/Greek/Hebrew/Arabic still match native editing keys).
+ */
+function normalizedKey(event: KeyboardEvent): string {
+  const { key, code } = event;
+  if (key.length === 1 && key.charCodeAt(0) > 0x7f && CODE_KEY_LETTER.test(code)) {
+    return code.slice(3).toLowerCase();
+  }
+  return key.toLowerCase();
+}
+
+function isApplePlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const uaPlatform = (navigator as Navigator & { userAgentData?: { platform?: string } })
+    .userAgentData?.platform;
+  const platform = uaPlatform || navigator.platform || navigator.userAgent || "";
+  return APPLE_PLATFORM.test(platform);
+}
+
+/**
  * Forward keyboard shortcuts from the iframe document to the host.
  *
- * By default, forwards all Ctrl/Cmd+key combos and Escape.
- * Apps can customize via `forwardKeys` config.
+ * By default, forwards Escape and Ctrl/Cmd shortcuts while leaving Ctrl+Alt /
+ * AltGraph combos (without Meta), Ctrl+letter combos (without Cmd) on Apple
+ * platforms, and native text-editing keys (clipboard, undo/redo, delete, caret
+ * movement, including non-Latin layouts) untouched. Apps can pass a
+ * `KeyForwardConfig[]` array via `forwardKeys` to forward specific combos
+ * (including excluded ones).
  */
 export class KeyboardForwarder {
   private listener: (event: KeyboardEvent) => void;
@@ -56,12 +109,27 @@ export class KeyboardForwarder {
       );
     }
 
-    // Default: forward all Ctrl/Cmd combos + Escape,
-    // EXCEPT clipboard shortcuts (c, v, x, a) which the browser must handle natively.
+    // Default: forward Escape and Ctrl/Cmd shortcuts, leaving Ctrl+Alt /
+    // AltGraph combos (without Meta), Ctrl+letter combos (without Cmd) on
+    // Apple platforms, and native text-editing keys (clipboard, undo/redo,
+    // delete, caret movement) for the browser to handle.
     if (event.key === "Escape") return true;
     if (event.ctrlKey || event.metaKey) {
-      const key = event.key.toLowerCase();
-      if (key === "c" || key === "v" || key === "x" || key === "a") return false;
+      // AltGr is reported as Ctrl+Alt on Windows and/or via the AltGraph
+      // modifier state; never intercept Ctrl+Alt (without Meta) or AltGraph.
+      if (
+        !event.metaKey &&
+        ((event.ctrlKey && event.altKey) || event.getModifierState?.("AltGraph"))
+      ) {
+        return false;
+      }
+      const key = normalizedKey(event);
+      if (NATIVE_MODIFIED_KEYS.has(key)) return false;
+      // On Apple platforms, host shortcuts use Cmd while Ctrl+letter without
+      // Cmd drives native Cocoa text-editing keys (Ctrl+E/K/D/H/F/B/P/N/T/O).
+      if (event.ctrlKey && !event.metaKey && ASCII_LETTER.test(key) && isApplePlatform()) {
+        return false;
+      }
       return true;
     }
     return false;

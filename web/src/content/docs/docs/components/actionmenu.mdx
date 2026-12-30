@@ -1,11 +1,12 @@
 ---
 title: ActionMenu
-description: An accessible overflow (`⋯`) menu behind a Button trigger with keyboard navigation and pane- and viewport-aware edge alignment.
+description: An accessible overflow (`⋮`) menu behind a Button trigger with keyboard navigation and pane- and viewport-aware edge alignment.
 ---
 
 `ActionMenu` groups secondary actions behind a single button (by default a
-three-dot `⋯` icon). It implements the WAI-ARIA menu-button pattern with
-token-driven styling that adapts automatically between light and dark themes.
+borderless vertical three-dot `⋮` icon). It implements the WAI-ARIA menu-button
+pattern with token-driven styling that adapts automatically between light and
+dark themes.
 
 ```tsx
 import { ActionMenu } from "@nimblebrain/synapse/ui";
@@ -53,8 +54,8 @@ users see and speak.
 | --- | --- | --- |
 | `label` | `string` | Required. Accessible name for the trigger button and menu (also sets `title`). |
 | `items` | `ActionMenuItem[]` | Required. Menu items rendered in order. |
-| `trigger` | `ReactNode` | Three-dot (`⋯`) SVG icon |
-| `variant` | `"primary"` \| `"secondary"` \| `"ghost"` | `"secondary"` |
+| `trigger` | `ReactNode` | Vertical three-dot (`⋮`) SVG icon |
+| `variant` | `"primary"` \| `"secondary"` \| `"ghost"` | `"ghost"` |
 | `size` | `"sm"` \| `"md"` | `"sm"` |
 | `heading` | `string` | None |
 | `minWidth` | `number` \| `string` | `"11rem"` |

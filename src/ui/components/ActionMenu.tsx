@@ -365,7 +365,7 @@ export function ActionMenu({
       <Button
         variant={variant}
         size={size}
-        style={!trigger ? { padding: "0.3rem" } : undefined}
+        style={trigger == null ? { padding: size === "md" ? "0.45rem" : "0.3rem" } : undefined}
         aria-label={label}
         title={label}
         aria-haspopup="menu"
